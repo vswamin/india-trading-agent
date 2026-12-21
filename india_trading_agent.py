@@ -32,6 +32,13 @@ HIGH_IMPACT_KEYWORDS = [
     "results", "financial results", "plant", "shutdown", "joint venture",
 ]
 
+LANGUAGE_NAMES = {
+    "en": "English",
+    "ta": "Tamil",
+    "hi": "Hindi",
+    "te": "Telugu",
+}
+
 
 def generate_with_retry(
     prompt: str,
@@ -70,31 +77,98 @@ def generate_with_retry(
 
 
 # ---------------------------------------------------------
-# 1. DELIVERY HELPER (Console + Optional Telegram)
+# 1. MULTI-LANGUAGE DELIVERY HELPER (Console + Telegram)
 # ---------------------------------------------------------
-def send_alert(title: str, body: str):
-    message = f"*{title}*\n\n{body}"
+def get_telegram_targets() -> dict[str, str]:
+    """Reads TELEGRAM_CHANNELS_JSON (e.g. {"en":"-100...","ta":"-100...","hi":"-100..."})
+    or falls back to TELEGRAM_CHAT_ID for English.
+    """
+    raw = os.getenv("TELEGRAM_CHANNELS_JSON", "").strip()
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            targets = {str(k).lower(): str(v) for k, v in parsed.items() if v}
+            if targets:
+                return targets
+        except Exception as e:
+            print(f"[Telegram Channels JSON Error]: {e}")
+
+    if TELEGRAM_CHAT_ID:
+        return {"en": str(TELEGRAM_CHAT_ID)}
+    return {}
+
+
+def translate_for_channel(text: str, lang_code: str) -> str:
+    if lang_code == "en" or not text.strip():
+        return text
+
+    lang_name = LANGUAGE_NAMES.get(lang_code, lang_code)
+    prompt = f"""
+    Translate the Indian stock market alert below into natural, clear {lang_name} for retail traders.
+    Rules:
+    - Keep stock tickers, index names (^NSEI, CL=F, GC=F, INR=X), numbers, dates, percentages, and ₹ amounts unchanged.
+    - Keep the exact structure and labels (Ticker / Sector, Bias, IF, THEN, UNLESS, Verdict, Confidence Score).
+    - Do not add extra commentary or disclaimers beyond the source text.
+
+    Text:
+    {text}
+    """
+    try:
+        resp = generate_with_retry(prompt)
+        return (resp.text or text).strip()
+    except Exception as e:
+        print(f"[Translation Error ({lang_code})]: {e}")
+        return text
+
+
+def _post_telegram_message(chat_id: str, title: str, body: str, lang_code: str):
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    localized_title = title if lang_code == "en" else f"{title} [{lang_code.upper()}]"
+    md_message = f"*{localized_title}*\n\n{body}"[:4000]
+    payload = {
+        "chat_id": chat_id,
+        "text": md_message,
+        "parse_mode": "Markdown",
+    }
+    resp = requests.post(url, json=payload, timeout=10)
+    if resp.ok:
+        print(f"[Telegram {lang_code} OK]: sent to {chat_id}")
+        return
+
+    print(f"[Telegram {lang_code} MD {resp.status_code}]: {resp.text[:200]}")
+    fallback = {
+        "chat_id": chat_id,
+        "text": f"{localized_title}\n\n{body}"[:4000],
+    }
+    resp2 = requests.post(url, json=fallback, timeout=10)
+    print(f"[Telegram {lang_code} Plain {resp2.status_code}]: {resp2.text[:200]}")
+
+
+def send_multilang_alert(title: str, body: str, languages: list[str] | None = None):
+    targets = get_telegram_targets()
     print("\n" + "=" * 60)
     print(f"{title}\n" + "-" * 60)
     print(body)
     print("=" * 60 + "\n")
 
-    if TELEGRAM_TOKEN and TELEGRAM_CHAT_ID:
-        url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-        payload = {
-            "chat_id": TELEGRAM_CHAT_ID,
-            "text": message[:4000],  # Telegram 4096 char limit
-            "parse_mode": "Markdown",
-        }
+    if not TELEGRAM_TOKEN or not targets:
+        print("[Telegram Skipped]: Missing TELEGRAM_BOT_TOKEN or target chat IDs.")
+        return
+
+    allowed_langs = {code.lower() for code in languages} if languages else None
+    translation_cache: dict[str, str] = {"en": body}
+
+    for lang_code, chat_id in targets.items():
+        if allowed_langs is not None and lang_code not in allowed_langs:
+            continue
+
+        if lang_code not in translation_cache:
+            translation_cache[lang_code] = translate_for_channel(body, lang_code)
+
         try:
-            resp = requests.post(url, json=payload, timeout=10)
-            if not resp.ok:
-                # Retry without Markdown if formatting causes a 400 parse error
-                payload.pop("parse_mode", None)
-                payload["text"] = f"{title}\n\n{body}"[:4000]
-                requests.post(url, json=payload, timeout=10)
+            _post_telegram_message(chat_id, title, translation_cache[lang_code], lang_code)
         except Exception as e:
-            print(f"[Telegram Error]: {e}")
+            print(f"[Telegram Error ({lang_code})]: {e}")
 
 
 # ---------------------------------------------------------
@@ -170,7 +244,7 @@ def run_morning_macro_brief():
     """
 
     response = generate_with_retry(prompt)
-    send_alert("🌅 MORNING MACRO & SECTOR BRIEF (NSE/BSE)", response.text or "")
+    send_multilang_alert("🌅 MORNING MACRO & SECTOR BRIEF (NSE/BSE)", response.text or "")
 
 
 # ---------------------------------------------------------
@@ -227,7 +301,7 @@ def analyze_corporate_filing(company: str, symbol: str, headline: str, pdf_text:
     response = generate_with_retry(prompt)
     text = response.text or ""
     if "[NEUTRAL / NOISE]" not in text:
-        send_alert(f"📢 FILING ALERT: {symbol} ({company})", text)
+        send_multilang_alert(f"📢 FILING ALERT: {symbol} ({company})", text)
 
 
 def fetch_bse_announcements():
