@@ -110,9 +110,6 @@ def run_morning_macro_brief():
     """
 
     response = generate_with_retry(prompt)
-        model=MODEL_NAME,
-        contents=prompt
-    )
     send_alert("🌅 MORNING MACRO & SECTOR BRIEF (NSE/BSE)", response.text)
 
 # ---------------------------------------------------------
