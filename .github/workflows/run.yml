@@ -24,7 +24,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install google-genai requests python-dotenv feedparser
+          pip install google-genai requests python-dotenv feedparser yfinance
 
       - name: Run 8 AM macro brief (at 02:30 UTC)
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 2 * * *'
