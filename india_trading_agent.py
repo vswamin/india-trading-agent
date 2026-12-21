@@ -232,9 +232,6 @@ def analyze_corporate_filing(company: str, symbol: str, headline: str, pdf_text:
     Keep it concise and objective. Do not guarantee profits.
     """
     response = generate_with_retry(prompt)
-        model=MODEL_NAME,
-        contents=prompt
-    )
     text = response.text or ""
     if "[NEUTRAL / NOISE]" not in text:
         send_alert(f"FILING ALERT: {symbol} ({company})", text)
