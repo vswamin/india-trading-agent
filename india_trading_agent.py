@@ -109,7 +109,7 @@ def run_morning_macro_brief():
     Always keep conditions objective and remind the user to verify price levels on their broker chart before acting.
     """
 
-    response = client.models.generate_content(
+    response = generate_with_retry(prompt)
         model=MODEL_NAME,
         contents=prompt
     )
@@ -158,7 +158,7 @@ def analyze_corporate_filing(company: str, symbol: str, headline: str, pdf_text:
     4. **Confidence Score:** 1 to 10
     5. **2-Line Actionable Summary:** What happened and how traders typically react.
     """
-    response = client.models.generate_content(
+    response = generate_with_retry(prompt)
         model=MODEL_NAME,
         contents=prompt
     )
@@ -186,7 +186,7 @@ def analyze_corporate_filing(company: str, symbol: str, headline: str, pdf_text:
 
     Keep it concise and objective. Do not guarantee profits.
     """
-    response = client.models.generate_content(
+    response = generate_with_retry(prompt)
         model=MODEL_NAME,
         contents=prompt
     )
@@ -240,7 +240,7 @@ def analyze_corporate_filing(company: str, symbol: str, headline: str, pdf_text:
 
     Keep it concise and objective. Do not guarantee profits.
     """
-    response = client.models.generate_content(
+    response = generate_with_retry(prompt)
         model=MODEL_NAME,
         contents=prompt
     )
