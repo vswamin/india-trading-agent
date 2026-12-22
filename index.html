@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India Brief — Daily NSE/BSE Macro & Filing Intelligence</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pro: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { text-align: center; padding: 3rem 0 2rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    h1 { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .subtitle { color: var(--muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin: 2.5rem 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card.pro { border-color: var(--pro); }
+    .card h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .price { font-size: 2rem; font-weight: 700; margin: 0.75rem 0 1.25rem; }
+    .price span { font-size: 0.95rem; color: var(--muted); font-weight: 400; }
+    ul { list-style: none; margin-bottom: 2rem; }
+    li { margin-bottom: 0.65rem; color: #e2e8f0; font-size: 0.95rem; }
+    li::before { content: "✓ "; color: var(--pro); font-weight: bold; }
+    .btn {
+      display: block;
+      text-align: center;
+      padding: 0.85rem 1.25rem;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--pro); color: #052e16; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .note {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      font-size: 0.95rem;
+      color: #d1fae5;
+      margin-bottom: 2rem;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-top: 2rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">NSE / BSE Market Intelligence • English & தமிழ்</div>
+      <h1>India Brief</h1>
+      <p class="subtitle">
+        Automated morning macro previews and real-time corporate filing breakdowns delivered straight to Telegram.
+      </p>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div>
+          <h2>Free Tier</h2>
+          <div class="price">₹0 <span>/ forever</span></div>
+          <ul>
+            <li>Daily Morning Macro Preview (09:15 IST)</li>
+            <li>Available in English & Tamil (தமிழ்)</li>
+            <li>Delivered via Telegram Channel</li>
+          </ul>
+        </div>
+        <a class="btn btn-secondary" href="https://t.me/VSwamin_bot" target="_blank">Open @VSwamin_bot</a>
+      </div>
+
+      <div class="card pro">
+        <div>
+          <h2>Pro Tier</h2>
+          <div class="price">₹299 <span>/ month</span></div>
+          <ul>
+            <li>Morning Macro & Sector Brief (EN & TA)</li>
+            <li>Real-time Corporate Filing Verdict & Score</li>
+            <li>Conditional Trade Plans (Trigger / Action / Invalidation)</li>
+            <li>Private single-use Telegram channel access</li>
+          </ul>
+        </div>
+        <a class="btn btn-primary" href="https://razorpay.me/@vasanthswaminathan" target="_blank">Upgrade to Pro</a>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Already paid?</strong> After completing your payment on Razorpay, open
+      <a href="https://t.me/VSwamin_bot" style="color: #6ee7b7; font-weight: 600;">@VSwamin_bot</a>
+      with your unique link token to unlock your private Pro channel invite.
+    </div>
+
+    <footer>
+      <p>Disclaimer: Analysis is for informational purposes only and does not constitute financial or trading advice.</p>
+      <p style="margin-top: 0.5rem;">© 2026 India Brief</p>
+    </footer>
+  </div>
+</body>
+</html>
