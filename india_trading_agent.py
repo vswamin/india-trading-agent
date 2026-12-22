@@ -22,6 +22,11 @@ FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite")
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+TELEGRAM_CHANNELS_JSON = os.getenv("TELEGRAM_CHANNELS_JSON", "").strip()
+TELEGRAM_FREE_CHANNELS_JSON = os.getenv("TELEGRAM_FREE_CHANNELS_JSON", "").strip()
+TELEGRAM_PAID_CHANNELS_JSON = os.getenv("TELEGRAM_PAID_CHANNELS_JSON", "").strip()
+
+FREE_FILING_LIMIT = int(os.getenv("FREE_FILING_LIMIT", "2"))
 SEEN_FILE = "seen_filings.json"
 
 # High-impact corporate keywords to filter out routine noise
@@ -38,6 +43,8 @@ LANGUAGE_NAMES = {
     "hi": "Hindi",
     "te": "Telugu",
 }
+
+_TRANSLATION_CACHE: dict[tuple[str, str], str] = {}
 
 
 def generate_with_retry(
@@ -77,30 +84,44 @@ def generate_with_retry(
 
 
 # ---------------------------------------------------------
-# 1. MULTI-LANGUAGE DELIVERY HELPER (Console + Telegram)
+# 1. MULTI-LANGUAGE & TIERED DELIVERY HELPER
 # ---------------------------------------------------------
-def get_telegram_targets() -> dict[str, str]:
-    """Reads TELEGRAM_CHANNELS_JSON (e.g. {"en":"-100...","ta":"-100...","hi":"-100..."})
-    or falls back to TELEGRAM_CHAT_ID for English.
-    """
-    raw = os.getenv("TELEGRAM_CHANNELS_JSON", "").strip()
-    if raw:
-        try:
-            parsed = json.loads(raw)
-            targets = {str(k).lower(): str(v) for k, v in parsed.items() if v}
-            if targets:
-                return targets
-        except Exception as e:
-            print(f"[Telegram Channels JSON Error]: {e}")
+def _parse_channel_map(raw: str, label: str) -> dict[str, str]:
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            return {}
+        return {str(k).lower(): str(v) for k, v in parsed.items() if v}
+    except Exception as e:
+        print(f"[{label} JSON Error]: {e}")
+        return {}
 
+
+def get_telegram_targets(tier: str = "paid") -> dict[str, str]:
+    free_map = _parse_channel_map(TELEGRAM_FREE_CHANNELS_JSON, "FREE_CHANNELS")
+    paid_map = _parse_channel_map(TELEGRAM_PAID_CHANNELS_JSON, "PAID_CHANNELS")
+    legacy_map = _parse_channel_map(TELEGRAM_CHANNELS_JSON, "LEGACY_CHANNELS")
+
+    if tier == "free" and free_map:
+        return free_map
+    if tier == "paid" and paid_map:
+        return paid_map
+    if legacy_map:
+        return legacy_map
     if TELEGRAM_CHAT_ID:
         return {"en": str(TELEGRAM_CHAT_ID)}
-    return {}
+    return paid_map or free_map
 
 
 def translate_for_channel(text: str, lang_code: str) -> str:
     if lang_code == "en" or not text.strip():
         return text
+
+    cache_key = (lang_code, text)
+    if cache_key in _TRANSLATION_CACHE:
+        return _TRANSLATION_CACHE[cache_key]
 
     lang_name = LANGUAGE_NAMES.get(lang_code, lang_code)
     prompt = f"""
@@ -115,16 +136,19 @@ def translate_for_channel(text: str, lang_code: str) -> str:
     """
     try:
         resp = generate_with_retry(prompt)
-        return (resp.text or text).strip()
+        translated = (resp.text or text).strip()
+        _TRANSLATION_CACHE[cache_key] = translated
+        return translated
     except Exception as e:
         print(f"[Translation Error ({lang_code})]: {e}")
         return text
 
 
-def _post_telegram_message(chat_id: str, title: str, body: str, lang_code: str):
+def _post_telegram_message(chat_id: str, title: str, body: str, lang_code: str, tier: str):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    tier_tag = tier.upper()
     localized_title = title if lang_code == "en" else f"{title} [{lang_code.upper()}]"
-    md_message = f"*{localized_title}*\n\n{body}"[:4000]
+    md_message = f"*{localized_title}* ({tier_tag})\n\n{body}"[:4000]
     payload = {
         "chat_id": chat_id,
         "text": md_message,
@@ -132,43 +156,43 @@ def _post_telegram_message(chat_id: str, title: str, body: str, lang_code: str):
     }
     resp = requests.post(url, json=payload, timeout=10)
     if resp.ok:
-        print(f"[Telegram {lang_code} OK]: sent to {chat_id}")
+        print(f"[Telegram {tier}/{lang_code} OK]: sent to {chat_id}")
         return
 
-    print(f"[Telegram {lang_code} MD {resp.status_code}]: {resp.text[:200]}")
+    print(f"[Telegram {tier}/{lang_code} MD {resp.status_code}]: {resp.text[:200]}")
     fallback = {
         "chat_id": chat_id,
-        "text": f"{localized_title}\n\n{body}"[:4000],
+        "text": f"{localized_title} ({tier_tag})\n\n{body}"[:4000],
     }
     resp2 = requests.post(url, json=fallback, timeout=10)
-    print(f"[Telegram {lang_code} Plain {resp2.status_code}]: {resp2.text[:200]}")
+    print(f"[Telegram {tier}/{lang_code} Plain {resp2.status_code}]: {resp2.text[:200]}")
 
 
-def send_multilang_alert(title: str, body: str, languages: list[str] | None = None):
-    targets = get_telegram_targets()
+def send_tier_alert(
+    title: str,
+    body: str,
+    tier: str = "paid",
+    languages: list[str] | None = None,
+):
+    targets = get_telegram_targets(tier=tier)
     print("\n" + "=" * 60)
-    print(f"{title}\n" + "-" * 60)
+    print(f"[{tier.upper()}] {title}\n" + "-" * 60)
     print(body)
     print("=" * 60 + "\n")
 
     if not TELEGRAM_TOKEN or not targets:
-        print("[Telegram Skipped]: Missing TELEGRAM_BOT_TOKEN or target chat IDs.")
+        print(f"[Telegram {tier} Skipped]: Missing token or target chat IDs.")
         return
 
     allowed_langs = {code.lower() for code in languages} if languages else None
-    translation_cache: dict[str, str] = {"en": body}
-
     for lang_code, chat_id in targets.items():
         if allowed_langs is not None and lang_code not in allowed_langs:
             continue
-
-        if lang_code not in translation_cache:
-            translation_cache[lang_code] = translate_for_channel(body, lang_code)
-
+        localized_body = translate_for_channel(body, lang_code)
         try:
-            _post_telegram_message(chat_id, title, translation_cache[lang_code], lang_code)
+            _post_telegram_message(chat_id, title, localized_body, lang_code, tier)
         except Exception as e:
-            print(f"[Telegram Error ({lang_code})]: {e}")
+            print(f"[Telegram Error ({tier}/{lang_code})]: {e}")
 
 
 # ---------------------------------------------------------
@@ -244,7 +268,16 @@ def run_morning_macro_brief():
     """
 
     response = generate_with_retry(prompt)
-    send_multilang_alert("🌅 MORNING MACRO & SECTOR BRIEF (NSE/BSE)", response.text or "")
+    full_brief = response.text or ""
+
+    send_tier_alert("🌅 MORNING MACRO & SECTOR BRIEF (NSE/BSE)", full_brief, tier="paid")
+
+    preview = full_brief[:1000].rstrip()
+    free_body = (
+        f"{preview}\n\n"
+        "🔒 Full conditional trade plans & real-time filing alerts are in Pro."
+    )
+    send_tier_alert("🌅 MORNING MACRO PREVIEW (NSE/BSE)", free_body, tier="free")
 
 
 # ---------------------------------------------------------
@@ -259,7 +292,7 @@ def load_seen_filings() -> set:
 
 def save_seen_filings(seen: set):
     with open(SEEN_FILE, "w") as f:
-        json.dump(list(seen)[-500:], f)  # Keep last 500 IDs
+        json.dump(list(seen)[-500:], f)
 
 
 def extract_pdf_text(pdf_url: str, max_pages: int = 3) -> str:
@@ -272,12 +305,18 @@ def extract_pdf_text(pdf_url: str, max_pages: int = 3) -> str:
         text = ""
         for page in reader.pages[:max_pages]:
             text += (page.extract_text() or "") + "\n"
-        return text[:6000]  # Cap tokens for speed/cost
+        return text[:6000]
     except Exception as e:
         return f"[Could not extract PDF: {e}]"
 
 
-def analyze_corporate_filing(company: str, symbol: str, headline: str, pdf_text: str):
+def analyze_corporate_filing(
+    company: str,
+    symbol: str,
+    headline: str,
+    pdf_text: str,
+    allow_free_preview: bool = False,
+):
     """Scores a single corporate announcement and outputs a conditional trade plan."""
     prompt = f"""
     Analyze this BSE/NSE Corporate Announcement for an Indian equity trader:
@@ -300,8 +339,18 @@ def analyze_corporate_filing(company: str, symbol: str, headline: str, pdf_text:
     """
     response = generate_with_retry(prompt)
     text = response.text or ""
-    if "[NEUTRAL / NOISE]" not in text:
-        send_multilang_alert(f"📢 FILING ALERT: {symbol} ({company})", text)
+    if "[NEUTRAL / NOISE]" in text:
+        return False
+
+    send_tier_alert(f"📢 FILING ALERT: {symbol} ({company})", text, tier="paid")
+    if allow_free_preview:
+        free_text = (
+            f"Company: {company} ({symbol})\n"
+            f"Headline: {headline}\n\n"
+            "🔒 Full impact checklist & IF/THEN/UNLESS plan are in Pro."
+        )
+        send_tier_alert(f"📢 FILING PREVIEW: {symbol}", free_text, tier="free")
+    return True
 
 
 def fetch_bse_announcements():
@@ -336,6 +385,7 @@ def run_filing_watcher():
     filings = fetch_bse_announcements()
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Checked {len(filings)} BSE filings...")
 
+    free_sent = 0
     for item in filings:
         filing_id = str(item.get("NEWSID", ""))
         if not filing_id or filing_id in seen:
@@ -345,7 +395,6 @@ def run_filing_watcher():
         headline = item.get("HEADLINE", "") or item.get("NEWSSUB", "")
         headline_lower = headline.lower()
 
-        # Skip routine compliance noise
         if not any(kw in headline_lower for kw in HIGH_IMPACT_KEYWORDS):
             continue
 
@@ -358,8 +407,13 @@ def run_filing_watcher():
             pdf_url = f"https://www.bseindia.com/xml-data/corpfiling/AttachLive/{pdf_name}"
             pdf_text = extract_pdf_text(pdf_url)
 
-        analyze_corporate_filing(company, str(scrip_code), headline, pdf_text)
-        time.sleep(2)  # Respect API rate limits
+        allow_free = free_sent < FREE_FILING_LIMIT
+        sent = analyze_corporate_filing(
+            company, str(scrip_code), headline, pdf_text, allow_free_preview=allow_free
+        )
+        if sent and allow_free:
+            free_sent += 1
+        time.sleep(2)
 
     save_seen_filings(seen)
 
