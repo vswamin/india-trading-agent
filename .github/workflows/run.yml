@@ -32,6 +32,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_FREE_CHANNELS_JSON: ${{ secrets.TELEGRAM_FREE_CHANNELS_JSON }}
+          TELEGRAM_PAID_CHANNELS_JSON: ${{ secrets.TELEGRAM_PAID_CHANNELS_JSON }}
         run: python india_trading_agent.py macro
 
       - name: Run hourly filings check (market hours)
