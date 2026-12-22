@@ -5,8 +5,7 @@ on:
   schedule:
     # 8:00 AM IST (Mon-Fri, 02:30 UTC) - morning macro brief
     - cron: "30 2 * * 1-5"
-    # Hourly filings checks during market hours (Mon-Fri, 9:15 AM - 3:15 PM IST)
-  
+
 permissions:
   contents: write
 
@@ -33,7 +32,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install google-genai requests python-dotenv feedparser yfinance pypdf
+          pip install google-genai requests python-dotenv feedparser yfinance pypdf pillow
 
       - name: Run 8 AM macro brief (at 02:30 UTC)
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 2 * * 1-5'
@@ -52,3 +51,12 @@ jobs:
             git diff --cached --quiet || git commit -m "chore: update seen_filings.json [skip ci]"
             git push
           fi
+
+      - name: Render LinkedIn, X, Instagram & Threads posters
+        run: python scripts/render_posters.py
+
+      - name: Upload poster artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-posters-${{ github.run_id }}
+          path: out/posters/*.png
