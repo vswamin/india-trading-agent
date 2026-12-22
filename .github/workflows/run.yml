@@ -6,8 +6,7 @@ on:
     # 8:00 AM IST (Mon-Fri, 02:30 UTC) - morning macro brief
     - cron: "30 2 * * 1-5"
     # Hourly filings checks during market hours (Mon-Fri, 9:15 AM - 3:15 PM IST)
-    - cron: "45 3-9 * * 1-5"
-
+  
 permissions:
   contents: write
 
