@@ -55,6 +55,9 @@ jobs:
       - name: Render LinkedIn, X, Instagram & Threads posters
         run: python scripts/render_posters.py
 
+      - name: Send poster preview to Telegram
+        run: python scripts/send_posters_telegram.py
+
       - name: Upload poster artifacts
         uses: actions/upload-artifact@v4
         with:
