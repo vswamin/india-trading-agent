@@ -83,6 +83,12 @@ jobs:
 
       - name: Send poster preview to Telegram
         run: python scripts/send_posters_telegram.py
+      - name: Publish poster to LinkedIn
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_linkedin == true
+        env:
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_ORG_URN: ${{ secrets.LINKEDIN_ORG_URN }}
+        run: python scripts/publish_linkedin.py
 
       - name: Upload poster artifacts
         uses: actions/upload-artifact@v4
