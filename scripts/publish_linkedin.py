@@ -3,14 +3,21 @@ from pathlib import Path
 import requests
 
 IMAGE_PATH = Path("out/posters/linkedin_poster.png")
-TOKEN = os.environ["LINKEDIN_ACCESS_TOKEN"]
-AUTHOR_URN = os.environ["LINKEDIN_ORG_URN"]  # e.g., urn:li:organization:12345678
+TOKEN = os.environ["LINKEDIN_ACCESS_TOKEN"].strip()
+AUTHOR_URN = os.environ["LINKEDIN_ORG_URN"].strip()  # e.g., urn:li:organization:12345678
 
 HEADERS = {
     "Authorization": f"Bearer {TOKEN}",
     "X-Restli-Protocol-Version": "2.0.0",
-    "LinkedIn-Version": "202504",
+    "LinkedIn-Version": "202611",
 }
+
+
+def _raise_with_body(resp: requests.Response, label: str) -> None:
+    if not resp.ok:
+        print(f"{label} error: {resp.status_code} {resp.text}")
+        resp.raise_for_status()
+
 
 def initialize_image_upload() -> tuple[str, str]:
     resp = requests.post(
@@ -19,9 +26,10 @@ def initialize_image_upload() -> tuple[str, str]:
         json={"initializeUploadRequest": {"owner": AUTHOR_URN}},
         timeout=30,
     )
-    resp.raise_for_status()
+    _raise_with_body(resp, "LinkedIn init upload")
     value = resp.json()["value"]
     return value["uploadUrl"], value["image"]
+
 
 def upload_image(upload_url: str, path: Path) -> None:
     with open(path, "rb") as f:
@@ -31,7 +39,8 @@ def upload_image(upload_url: str, path: Path) -> None:
             data=f.read(),
             timeout=60,
         )
-    resp.raise_for_status()
+    _raise_with_body(resp, "LinkedIn image PUT")
+
 
 def create_post(text: str, image_urn: str) -> dict:
     payload = {
@@ -58,10 +67,11 @@ def create_post(text: str, image_urn: str) -> dict:
         json=payload,
         timeout=30,
     )
-    resp.raise_for_status()
+    _raise_with_body(resp, "LinkedIn create post")
     return {"status": resp.status_code, "post_id": resp.headers.get("x-restli-id")}
 
-def main():
+
+def main() -> None:
     if not IMAGE_PATH.exists():
         raise FileNotFoundError(f"Poster not found: {IMAGE_PATH}")
 
@@ -76,6 +86,7 @@ def main():
     upload_image(upload_url, IMAGE_PATH)
     result = create_post(text, image_urn)
     print("Published to LinkedIn Company Page:", result)
+
 
 if __name__ == "__main__":
     main()
