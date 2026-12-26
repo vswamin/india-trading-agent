@@ -3,7 +3,7 @@ import time
 import requests
 
 ACCESS_TOKEN = os.environ["LINKEDIN_ACCESS_TOKEN"].strip()
-ORG_URN = os.environ["LINKEDIN_ORG_URN"].strip()  # e.g. urn:li:organization:1234567
+ORG_URN = os.environ["LINKEDIN_ORG_URN"].strip()  # e.g. urn:li:organization:144298874
 IMAGE_PATH = os.environ.get("LINKEDIN_IMAGE_PATH", "out/posters/linkedin_poster.png").strip()
 POST_TEXT = os.environ.get(
     "LINKEDIN_POST_TEXT",
@@ -81,4 +81,52 @@ def wait_for_image_available(image_urn: str, timeout_s: int = 60) -> None:
 def create_organization_post(author_urn: str, text: str, image_urn: str) -> str:
     payload = {
         "author": author_urn,
-        "commentary":
+        "commentary": text,
+        "visibility": "PUBLIC",
+        "distribution": {
+            "feedDistribution": "MAIN_FEED",
+            "targetEntities": [],
+            "thirdPartyDistributionChannels": [],
+        },
+        "lifecycleState": "PUBLISHED",
+        "isReshareDisabledByAuthor": False,
+        "content": {
+            "media": {
+                "title": "India Trading Agent Market Brief",
+                "id": image_urn,
+            }
+        },
+    }
+    resp = requests.post(
+        f"{BASE_URL}/posts",
+        headers=API_HEADERS,
+        json=payload,
+        timeout=30,
+    )
+    _raise_with_body(resp, "LinkedIn create post")
+    return resp.headers.get("x-restli-id", "")
+
+
+def main() -> None:
+    if not ACCESS_TOKEN or not ORG_URN:
+        raise ValueError("LINKEDIN_ACCESS_TOKEN and LINKEDIN_ORG_URN must both be non-empty.")
+    if not ORG_URN.startswith("urn:li:organization:"):
+        raise ValueError(f"LINKEDIN_ORG_URN must start with 'urn:li:organization:', got: {ORG_URN}")
+    if not os.path.isfile(IMAGE_PATH):
+        raise FileNotFoundError(f"Poster file not found: {IMAGE_PATH}")
+
+    print(f"Initializing LinkedIn image upload for {ORG_URN}...")
+    upload_url, image_urn = initialize_image_upload(ORG_URN)
+    print(f"Uploading {IMAGE_PATH} to LinkedIn ({image_urn})...")
+    upload_image_binary(upload_url, IMAGE_PATH)
+
+    print("Waiting for LinkedIn image to become AVAILABLE...")
+    wait_for_image_available(image_urn)
+
+    print("Publishing post to LinkedIn...")
+    post_urn = create_organization_post(ORG_URN, POST_TEXT, image_urn)
+    print(f"Published to LinkedIn! Post URN: {post_urn}")
+
+
+if __name__ == "__main__":
+    main()
