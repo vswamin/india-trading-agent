@@ -76,6 +76,16 @@ jobs:
       - name: Render LinkedIn, X, Instagram & Threads posters
         run: python scripts/render_posters.py
 
+      - name: Prepare & commit public poster URLs for Meta
+        if: github.event_name == 'workflow_dispatch' && (inputs.publish_threads == true || inputs.publish_instagram == true)
+        run: |
+          python -c "from PIL import Image; Image.open('out/posters/instagram_poster.png').convert('RGB').save('out/posters/instagram_poster.jpg', quality=92)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f out/posters/threads_poster.png out/posters/instagram_poster.jpg
+          git diff --cached --quiet || git commit -m "chore: update public posters for Meta [skip ci]"
+          git push
+
       - name: Send poster preview to Telegram
         run: python scripts/send_posters_telegram.py
 
