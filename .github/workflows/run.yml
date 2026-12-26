@@ -104,8 +104,7 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
         run: |
-          python -c "import os; print({k: len(os.environ.get(k,'')) for k in ('IG_USER_ID','IG_ACCESS_TOKEN')})"
-          python scripts/publish_instagram.py
+         python scripts/publish_instagram.py
 
       - name: Upload poster artifacts
         uses: actions/upload-artifact@v4
