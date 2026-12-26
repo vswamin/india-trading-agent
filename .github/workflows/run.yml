@@ -3,11 +3,6 @@ name: India Trading Agent
 on:
   workflow_dispatch:
     inputs:
-      publish_x:
-        description: "Publish poster to X after rendering"
-        required: false
-        default: false
-        type: boolean
       publish_linkedin:
         description: "Publish poster to LinkedIn Company Page after rendering"
         required: false
@@ -88,18 +83,6 @@ jobs:
 
       - name: Send poster preview to Telegram
         run: python scripts/send_posters_telegram.py
-
-      - name: Publish poster to X
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_x == true
-        env:
-          X_API_KEY: ${{ secrets.X_API_KEY }}
-          X_API_SECRET: ${{ secrets.X_API_SECRET }}
-          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
-          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
-          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
-          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
-          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
-        run: python scripts/publish_x.py
 
       - name: Upload poster artifacts
         uses: actions/upload-artifact@v4
