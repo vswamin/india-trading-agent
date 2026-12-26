@@ -91,6 +91,13 @@ jobs:
           LINKEDIN_ORG_URN: ${{ secrets.LINKEDIN_ORG_URN }}
         run: python scripts/publish_linkedin.py
 
+      - name: Publish poster to Threads
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_threads == true
+        env:
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python scripts/publish_threads.py
+
       - name: Upload poster artifacts
         uses: actions/upload-artifact@v4
         with:
