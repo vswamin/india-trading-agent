@@ -101,8 +101,8 @@ jobs:
       - name: Publish poster to Instagram
         if: github.event_name == 'workflow_dispatch' && inputs.publish_instagram == true
         env:
-          IG_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
-          IG_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
         run: |
           python -c "import os; print({k: len(os.environ.get(k,'')) for k in ('IG_USER_ID','IG_ACCESS_TOKEN')})"
           python scripts/publish_instagram.py
