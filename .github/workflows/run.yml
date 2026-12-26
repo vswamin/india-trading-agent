@@ -13,6 +13,16 @@ on:
         required: false
         default: false
         type: boolean
+      publish_threads:
+        description: "Publish poster to Threads after rendering"
+        required: false
+        default: false
+        type: boolean
+      publish_instagram:
+        description: "Publish poster to Instagram after rendering"
+        required: false
+        default: false
+        type: boolean
   schedule:
     # 8:00 AM IST (Mon-Fri, 02:30 UTC) - morning macro brief
     - cron: "30 2 * * 1-5"
