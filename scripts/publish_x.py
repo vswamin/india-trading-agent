@@ -1,39 +1,47 @@
 import os
 from pathlib import Path
 import requests
-from requests_oauthlib import OAuth1
 
 IMAGE_PATH = Path("out/posters/x_poster.png")
 
-AUTH = OAuth1(
-    os.environ["X_API_KEY"],
-    os.environ["X_API_SECRET"],
-    os.environ["X_ACCESS_TOKEN"],
-    os.environ["X_ACCESS_TOKEN_SECRET"],
-)
+def get_access_token() -> str:
+    resp = requests.post(
+        "https://api.x.com/2/oauth2/token",
+        auth=(os.environ["X_CLIENT_ID"], os.environ["X_CLIENT_SECRET"]),
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": os.environ["X_REFRESH_TOKEN"],
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    return resp.json()["access_token"]
 
-def upload_media(path: Path) -> str:
-    """Upload PNG to X API v2 media upload endpoint and return media ID."""
+def upload_media(path: Path, access_token: str) -> str:
+    headers = {"Authorization": f"Bearer {access_token}"}
     with open(path, "rb") as f:
         resp = requests.post(
             "https://api.x.com/2/media/upload",
-            auth=AUTH,
+            headers=headers,
             data={"media_category": "tweet_image", "media_type": "image/png"},
             files={"media": (path.name, f, "image/png")},
             timeout=60,
         )
     resp.raise_for_status()
     payload = resp.json()
-    # v2 returns data.id; fallback to media_id_string if present
     media_id = (payload.get("data") or {}).get("id") or payload.get("media_id_string")
     if not media_id:
         raise RuntimeError(f"Could not find media_id in response: {payload}")
     return str(media_id)
 
-def create_tweet(text: str, media_id: str) -> dict:
+def create_tweet(text: str, media_id: str, access_token: str) -> dict:
     resp = requests.post(
         "https://api.x.com/2/tweets",
-        auth=AUTH,
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        },
         json={"text": text, "media": {"media_ids": [media_id]}},
         timeout=30,
     )
@@ -49,8 +57,9 @@ def main():
         "India Market Brief & NSE/BSE filing alert update.\n\nDetails: https://vswamin.github.io/india-brief-site/",
     )
 
-    media_id = upload_media(IMAGE_PATH)
-    result = create_tweet(text, media_id)
+    access_token = get_access_token()
+    media_id = upload_media(IMAGE_PATH, access_token)
+    result = create_tweet(text, media_id, access_token)
     print("Published to X:", result)
 
 if __name__ == "__main__":
