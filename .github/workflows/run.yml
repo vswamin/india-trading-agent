@@ -83,6 +83,7 @@ jobs:
 
       - name: Send poster preview to Telegram
         run: python scripts/send_posters_telegram.py
+
       - name: Publish poster to LinkedIn
         if: github.event_name == 'workflow_dispatch' && inputs.publish_linkedin == true
         env:
