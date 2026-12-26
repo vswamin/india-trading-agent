@@ -6,12 +6,16 @@ IMAGE_PATH = Path("out/posters/x_poster.png")
 
 
 def get_access_token() -> str:
+    client_id = os.environ["X_CLIENT_ID"].strip()
+    client_secret = os.environ["X_CLIENT_SECRET"].strip()
+    refresh_token = os.environ["X_REFRESH_TOKEN"].strip()
+
     resp = requests.post(
         "https://api.x.com/2/oauth2/token",
-        auth=(os.environ["X_CLIENT_ID"], os.environ["X_CLIENT_SECRET"]),
+        auth=(client_id, client_secret),
         data={
             "grant_type": "refresh_token",
-            "refresh_token": os.environ["X_REFRESH_TOKEN"],
+            "refresh_token": refresh_token,
         },
         headers={"Content-Type": "application/x-www-form-urlencoded"},
         timeout=30,
