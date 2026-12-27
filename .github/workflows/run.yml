@@ -67,6 +67,10 @@ jobs:
         if: github.event_name == 'schedule' && github.event.schedule == '30 10 * * 1-5'
         run: python scripts/retrospect.py
 
+      - name: Render Tamil EOD retrospection poster
+        if: github.event_name == 'schedule' && github.event.schedule == '30 10 * * 1-5'
+        run: python scripts/render_posters_ta.py
+
       - name: Commit updated seen_filings.json and predictions_log.json
         run: |
           git config user.name "github-actions[bot]"
@@ -110,6 +114,15 @@ jobs:
                           json={"chat_id": chat_id, "text": text[:4096]},
                           timeout=30,
                       ).raise_for_status()
+          poster = "out/posters/tamil_retrospection_poster.png"
+          if os.path.isfile(poster):
+              with open(poster, "rb") as f:
+                  requests.post(
+                      f"https://api.telegram.org/bot{token}/sendPhoto",
+                      data={"chat_id": chat_id, "caption": "இன்றைய சந்தை மீளாய்வு"},
+                      files={"photo": f},
+                      timeout=60,
+                  ).raise_for_status()
           '
 
       - name: Publish poster to LinkedIn
