@@ -1,12 +1,14 @@
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import yfinance as yf
 from google import genai
 
 LOG_FILE = "predictions_log.json"
 NEUTRAL_BAND_PCT = 0.3  # Moves within ±0.3% count as flat/neutral
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+IST = ZoneInfo("Asia/Kolkata")
 
 
 def load_log() -> list[dict]:
@@ -38,49 +40,63 @@ def translate_to_tamil(english_recap: str) -> str:
     if not GEMINI_API_KEY:
         return "GEMINI_API_KEY not set — Tamil recap skipped."
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
-    prompt = (
-        "Translate this Indian stock market end-of-day retrospection recap into clear, "
-        "natural Tamil suitable for Telegram, Instagram, and Threads. "
-        "Keep stock ticker symbols (like RELIANCE.NS, ^NSEI), percentages, dates, and numbers in English/digits. "
-        "Use natural Tamil headings (e.g., இன்றைய சந்தை மீளாய்வு, சரியாக நடந்தவை, தவறியவை, மாற்றமில்லாதவை).\n\n"
-        f"{english_recap}"
-    )
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-    )
-    return response.text.strip()
+    try:
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        prompt = (
+            "Translate this Indian stock market end-of-day retrospection recap into clear, "
+            "natural Tamil suitable for Telegram, Instagram, and Threads. "
+            "Keep stock ticker symbols (like RELIANCE.NS, ^NSEI), percentages, dates, and numbers in English/digits. "
+            "Use natural Tamil headings (e.g., இன்றைய சந்தை மீளாய்வு, சரியாக நடந்தவை, தவறியவை, மாற்றமில்லாதவை).\n\n"
+            f"{english_recap}"
+        )
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+        )
+        tamil_text = (response.text or "").strip()
+        return tamil_text or english_recap
+    except Exception as exc:
+        print(f"Tamil translation failed: {exc}")
+        return english_recap
 
 
 def main() -> None:
     os.makedirs("out", exist_ok=True)
     entries = load_log()
-    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    pending = [e for e in entries if e.get("status") == "PENDING" and e.get("date") <= today_str]
+    today_str = datetime.now(IST).strftime("%Y-%m-%d")
+    pending = [
+        e for e in entries
+        if e.get("status") == "PENDING" and str(e.get("date", "")) <= today_str
+    ]
 
     if not pending:
         print("No pending predictions to evaluate.")
         return
 
     hits, misses, flats = [], [], []
+    graded_any = False
 
     for item in pending:
-        symbol = item["symbol"]
-        baseline = float(item["baseline_price"])
+        symbol = str(item.get("symbol", "")).strip()
+        baseline = float(item.get("baseline_price") or 0)
+        if not symbol or baseline <= 0:
+            continue
+
         try:
-            hist = yf.Ticker(symbol).history(period="2d")
-            if hist.empty:
+            hist = yf.Ticker(symbol).history(period="5d")
+            if hist.empty or "Close" not in hist:
                 continue
-            close_price = float(hist["Close"].iloc[-1])
+            close_price = float(hist["Close"].dropna().iloc[-1])
             pct_change = round(((close_price - baseline) / baseline) * 100, 2)
-            outcome = grade_prediction(item["bias"], pct_change)
+            outcome = grade_prediction(str(item.get("bias", "")), pct_change)
 
             item["actual_close"] = round(close_price, 2)
             item["pct_change"] = pct_change
             item["status"] = outcome
+            graded_any = True
 
-            line = f"{symbol}: Predicted {item['bias']} | Actual {pct_change:+.2f}% ({item['thesis']})"
+            thesis = item.get("thesis", "")
+            line = f"{symbol}: Predicted {item.get('bias')} | Actual {pct_change:+.2f}% ({thesis})"
             if outcome == "ALIGNED":
                 hits.append(line)
             elif outcome == "MISSED":
@@ -90,14 +106,18 @@ def main() -> None:
         except Exception as exc:
             print(f"Error fetching {symbol}: {exc}")
 
+    if not graded_any:
+        print("No predictions could be graded in this run.")
+        return
+
     save_log(entries)
 
     total = len(hits) + len(misses)
     hit_rate = f"{(len(hits) / total * 100):.0f}%" if total else "N/A"
 
     recap_lines = [
-        f"EOD Retrospection ({today_str})",
-        f"Hit rate: {len(hits)}/{total} ({hit_rate})",
+        f"EOD Retrospection ({today_str} IST)",
+        f"Directional hit rate: {len(hits)}/{total} ({hit_rate}) | Flat excluded: {len(flats)}",
         "",
         "Went Good (Aligned):",
         *(f"- {x}" for x in hits or ["None"]),
