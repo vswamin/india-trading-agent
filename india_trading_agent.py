@@ -243,6 +243,18 @@ def fetch_macro_indicators() -> str:
     return "\n".join(lines)
 
 
+def save_morning_brief_tamil(english_brief: str) -> None:
+    """Saves a concise Tamil copy for scripts/render_posters_ta.py macro."""
+    if not english_brief.strip():
+        return
+    os.makedirs("out", exist_ok=True)
+    # Reuses _TRANSLATION_CACHE if 'ta' was already translated for Telegram
+    tamil_text = translate_for_channel(english_brief, "ta")
+    with open("out/morning_brief_ta.txt", "w", encoding="utf-8") as f:
+        f.write(tamil_text.strip())
+    print("[Morning Brief] Saved out/morning_brief_ta.txt")
+
+
 def run_morning_macro_brief():
     """Loop A: Runs at ~8:00 AM IST to synthesize overnight macro + sectors."""
     news_text = fetch_global_news()
@@ -278,6 +290,19 @@ def run_morning_macro_brief():
         "🔒 Full conditional trade plans & real-time filing alerts are in Pro."
     )
     send_tier_alert("🌅 MORNING MACRO PREVIEW (NSE/BSE)", free_body, tier="free")
+
+    # 1. Save Tamil text for morning poster rendering (scripts/render_posters_ta.py macro)
+    try:
+        save_morning_brief_tamil(full_brief)
+    except Exception as e:
+        print(f"[Tamil Brief Save Error]: {e}")
+
+    # 2. Log directional calls for 4:00 PM IST EOD retrospection
+    try:
+        from scripts.prediction_logger import extract_and_log_predictions
+        extract_and_log_predictions(full_brief)
+    except Exception as e:
+        print(f"[Prediction Logger Error]: {e}")
 
 
 # ---------------------------------------------------------
