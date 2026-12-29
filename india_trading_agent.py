@@ -35,6 +35,9 @@ HIGH_IMPACT_KEYWORDS = [
     "buyback", "bonus", "split", "dividend", "rights issue", "qip",
     "resignation", "auditor", "cfo", "ceo", "usfda", "sebi", "penalty",
     "results", "financial results", "plant", "shutdown", "joint venture",
+    # Added for L1 bids, consortiums & bank fundraising:
+    "l1", "bidder", "consortium", "tender", "fund raising", "fundraising",
+    "stake sale", "preferential", "open offer",
 ]
 
 LANGUAGE_NAMES = {
@@ -205,6 +208,7 @@ def fetch_global_news() -> str:
         "India import export tariff trade policy",
         "India cyclone OR drought OR monsoon OR earthquake",
         "RBI Federal Reserve interest rate India economy",
+        "NSE BSE stocks to watch L1 bidder dividend fundraising",
     ]
     articles = []
     for q in queries:
@@ -222,6 +226,9 @@ def fetch_macro_indicators() -> str:
     """Fetches Crude Oil, Gold, USD/INR, and Nifty 50 snapshot."""
     tickers = {
         "Nifty 50": "^NSEI",
+        "Sensex": "^BSESN",
+        "Bank Nifty": "^NSEBANK",
+        "India VIX": "^INDIAVIX",
         "Crude Oil (WTI)": "CL=F",
         "Gold": "GC=F",
         "USD/INR": "INR=X",
