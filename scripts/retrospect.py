@@ -14,8 +14,13 @@ IST = ZoneInfo("Asia/Kolkata")
 def load_log() -> list[dict]:
     if not os.path.isfile(LOG_FILE):
         return []
-    with open(LOG_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(LOG_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception as exc:
+        print(f"[Log Load Warning] {LOG_FILE} unreadable ({exc}); starting empty.")
+        return []
 
 
 def save_log(entries: list[dict]) -> None:
@@ -131,7 +136,7 @@ def main() -> None:
     total = len(hits) + len(misses)
     hit_rate = f"{(len(hits) / total * 100):.0f}%" if total else "N/A"
 
-   recap_lines = [
+  recap_lines = [
         f"Closing Brief / EOD Retrospection ({today_str} IST)",
         f"Directional hit rate: {len(hits)}/{total} ({hit_rate}) | Flat excluded: {len(flats)}",
         "",
