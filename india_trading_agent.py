@@ -489,30 +489,6 @@ if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
 
     if mode in ("macro", "all"):
-        run_morning_macro_brief()
-from datetime import timezone, timedelta
-
-ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
-is_after_close = (ist_now.hour, ist_now.minute) >= (15, 30)
-brief_mode_note = (
-    'Title it "Closing Brief" (and "சந்தை முடிவு சுருக்கம்" in Tamil) using official closing prices.'
-    if is_after_close
-    else 'Title it "Morning Brief" (and "காலை சந்தை சுருக்கம்" in Tamil).'
-)
-
-prompt = f"""
-You are an Indian equity market research assistant. Synthesize the overnight macro snapshot and news below:
-
-Current IST Time: {ist_now.strftime("%Y-%m-%d %H:%M IST")}
-Session Rule: {brief_mode_note}
-
-{BRIEF_EDITORIAL_RULES}
-
-Market Indicators:
-{market_text}
-
-Global & India Headlines:
-{news_text}
-...
+        run_morning_macro_brief() 
     if mode in ("filings", "all"):
         run_filing_watcher()
