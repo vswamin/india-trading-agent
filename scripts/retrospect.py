@@ -43,10 +43,11 @@ def translate_to_tamil(english_recap: str) -> str:
     try:
         client = genai.Client(api_key=GEMINI_API_KEY)
         prompt = (
-            "Translate this Indian stock market end-of-day retrospection recap into clear, "
-            "natural Tamil suitable for Telegram, Instagram, and Threads. "
-            "Keep stock ticker symbols (like RELIANCE.NS, ^NSEI), percentages, dates, and numbers in English/digits. "
-            "Use natural Tamil headings (e.g., இன்றைய சந்தை மீளாய்வு, சரியாக நடந்தவை, தவறியவை, மாற்றமில்லாதவை).\n\n"
+            f"{RETRO_EDITORIAL_RULES}\n\n"
+            "Translate the verified English recap below into natural, clear Tamil "
+            "suitable for Telegram, Instagram, and Threads. "
+            "Keep stock ticker symbols (like RELIANCE.NS, ^NSEI), percentages, dates, "
+            "sources, timestamps, and numbers unchanged.\n\n"
             f"{english_recap}"
         )
         response = client.models.generate_content(
@@ -58,7 +59,6 @@ def translate_to_tamil(english_recap: str) -> str:
     except Exception as exc:
         print(f"Tamil translation failed: {exc}")
         return english_recap
-
 RETRO_EDITORIAL_RULES = """
 You are generating the end-of-day retrospection for Indian equities.
 Rules:
@@ -106,8 +106,13 @@ def main() -> None:
             item["status"] = outcome
             graded_any = True
 
+            fetched_at = datetime.now(IST).strftime("%H:%M IST")
             thesis = item.get("thesis", "")
-            line = f"{symbol}: Predicted {item.get('bias')} | Actual {pct_change:+.2f}% ({thesis})"
+            line = (
+                f"{symbol}: Predicted {item.get('bias')} | "
+                f"Actual {pct_change:+.2f}% (close {close_price:.2f}, "
+                f"source: yfinance, {today_str} {fetched_at}) ({thesis})"
+            )
             if outcome == "ALIGNED":
                 hits.append(line)
             elif outcome == "MISSED":
@@ -126,8 +131,8 @@ def main() -> None:
     total = len(hits) + len(misses)
     hit_rate = f"{(len(hits) / total * 100):.0f}%" if total else "N/A"
 
-    recap_lines = [
-        f"EOD Retrospection ({today_str} IST)",
+   recap_lines = [
+        f"Closing Brief / EOD Retrospection ({today_str} IST)",
         f"Directional hit rate: {len(hits)}/{total} ({hit_rate}) | Flat excluded: {len(flats)}",
         "",
         "Went Good (Aligned):",
