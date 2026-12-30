@@ -58,7 +58,18 @@ def translate_to_tamil(english_recap: str) -> str:
     except Exception as exc:
         print(f"Tamil translation failed: {exc}")
         return english_recap
-
+        
+RETRO_EDITORIAL_RULES = """
+You are generating the end-of-day retrospection for Indian equities.
+Rules:
+- State verified outcomes and trade levels once in English, then translate into Tamil.
+- Do not alter numbers, direction, or certainty between English and Tamil.
+- Keep sentences short and use everyday words.
+- Attach a source and IST timestamp to every price or move.
+- Omit any unverified price, prediction, or news item.
+- Reference only events/news from the last 24 hours.
+- Only attribute a price move to a cause if explicitly supported by a cited source.
+"""
 
 def main() -> None:
     os.makedirs("out", exist_ok=True)
