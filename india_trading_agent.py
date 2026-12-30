@@ -380,6 +380,7 @@ def analyze_corporate_filing(
     allow_free_preview: bool = False,
 ):
     """Scores a single corporate announcement and outputs a conditional trade plan."""
+    
     prompt = f"""
     Analyze this BSE/NSE Corporate Announcement for an Indian equity trader:
     Company: {company} ({symbol})
@@ -387,7 +388,10 @@ def analyze_corporate_filing(
     Extracted PDF Text (first pages):
     {pdf_text}
 
+    {BRIEF_EDITORIAL_RULES}
+
     Apply a strict Impact Checklist:
+    ...
 1. **Fact vs. Fluff:** Is this a signed contract / board-approved decision / audited result, or just a vague MoU or related-party deal?
 2. **Relative Size:** If it mentions a contract/order value in ₹ Cr, state the exact value and note whether it looks material.
 3. **Verdict:** Output one of: [BULLISH] / [BEARISH] / [NEUTRAL / NOISE]
