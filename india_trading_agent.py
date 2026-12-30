@@ -49,6 +49,16 @@ LANGUAGE_NAMES = {
 
 _TRANSLATION_CACHE: dict[tuple[str, str], str] = {}
 
+BRIEF_EDITORIAL_RULES = """
+Follow these editorial rules strictly:
+1. Write the facts and trade levels once in English, then translate into Tamil. Do not change numbers, signs, or certainty during translation.
+2. Use short sentences and everyday words.
+3. Every price, index level, or percentage move needs a source and timestamp (IST).
+4. If a price, level, or news item cannot be verified, omit it completely. Never guess or backfill.
+5. Use only news from the last 24 hours.
+6. If run after market close, title it "Closing Brief" (and "சந்தை முடிவு சுருக்கம்" in Tamil) and use official closing prices.
+7. State a cause for a price move only if a cited source in the input supports it.
+"""
 
 def generate_with_retry(
     prompt: str,
