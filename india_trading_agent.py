@@ -285,8 +285,21 @@ def run_morning_macro_brief():
     news_text = fetch_global_news()
     market_text = fetch_macro_indicators()
 
+    ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    is_after_close = (ist_now.hour, ist_now.minute) >= (15, 30)
+    brief_mode_note = (
+        'Title it "Closing Brief" (and "சந்தை முடிவு சுருக்கம்" in Tamil) using official closing prices.'
+        if is_after_close
+        else 'Title it "Morning Brief" (and "காலை சந்தை சுருக்கம்" in Tamil).'
+    )
+
     prompt = f"""
     You are an Indian equity market research assistant. Synthesize the overnight macro snapshot and news below:
+
+    Current IST Time: {ist_now.strftime("%Y-%m-%d %H:%M IST")}
+    Session Rule: {brief_mode_note}
+
+    {BRIEF_EDITORIAL_RULES}
 
     Market Indicators:
     {market_text}
@@ -295,15 +308,14 @@ def run_morning_macro_brief():
     {news_text}
 
     For every stock or sector you mention, write a clear **Conditional Trade Plan** using this exact format:
-- **Ticker / Sector:** [Name]
-- **Bias:** [BULLISH WATCH / BEARISH WATCH / AVOID]
-- **IF (Trigger):** What specific price action or news confirmation must happen first (e.g., holds above first 15-min high, crude stays below/above a level).
-- **THEN (Action Idea):** What a trader would consider (e.g., look for breakout entry / avoid buying dip / tighten stop-loss).
-- **UNLESS (Invalidation / Risk):** What condition cancels this idea immediately.
+    - **Ticker / Sector:** [Name]
+    - **Bias:** [BULLISH WATCH / BEARISH WATCH / AVOID]
+    - **IF (Trigger):** What specific price action or news confirmation must happen first (e.g., holds above first 15-min high, crude stays below/above a level).
+    - **THEN (Action Idea):** What a trader would consider (e.g., look for breakout entry / avoid buying dip / tighten stop-loss).
+    - **UNLESS (Invalidation / Risk):** What condition cancels this idea immediately.
 
     Always keep conditions objective and remind the user to verify price levels on their broker chart before acting.
     """
-
     response = generate_with_retry(prompt)
     full_brief = response.text or ""
 
