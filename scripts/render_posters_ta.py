@@ -85,5 +85,5 @@ def wrap_by_width(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) ->
 def render_poster(mode: str) -> None:
     cfg = MODES[mode]
     if not os.path.isfile(cfg["input"]):
-    print(f"[Tamil Poster] Missing input file: {cfg['input']}; skipping.")
-    return
+        print(f"[Tamil Poster] Missing input file: {cfg['input']}; skipping.")
+        return
