@@ -58,6 +58,15 @@ Follow these editorial rules strictly:
 5. Use only news from the last 24 hours.
 6. If run after market close, title it "Closing Brief" (and "சந்தை முடிவு சுருக்கம்" in Tamil) and use official closing prices.
 7. State a cause for a price move only if a cited source in the input supports it.
+8. For mergers, always report:
+   - Swap ratio
+   - New shares issued
+   - Dilution %
+   - Promoter holding before and after
+   - Whether the target is already consolidated
+   (If any field is not disclosed in the cited source, write "Not disclosed" instead of guessing.)
+9. Clearly state if the event was announced earlier (e.g., an update, revision, or board approval of a prior announcement).
+10. Give a confidence score only when paired with explicit reasons FOR and reasons AGAINST. If both sides aren't supported by the inputs, omit the score.
 """
 
 def generate_with_retry(
