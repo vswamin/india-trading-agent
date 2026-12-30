@@ -98,6 +98,15 @@ jobs:
         if: github.event_name == 'schedule' && github.event.schedule == '30 2 * * 1-5'
         run: python scripts/send_posters_telegram.py
 
+      - name: Normalize & guard EOD retrospection text with AWK
+        if: github.event_name == 'schedule' && github.event.schedule == '30 10 * * 1-5'
+        run: |
+          for f in out/retrospection_en.txt out/retrospection_ta.txt; do
+            [ -s "$f" ] || continue
+            awk 'BEGIN{RS=""; ORS="\n\n"} {gsub(/[ \t]+/, " "); print}' "$f" \
+              | awk 'length($0) <= 4096' > "${f}.tg"
+          done
+
       - name: Send EOD retrospection to Telegram (English & Tamil)
         if: github.event_name == 'schedule' && github.event.schedule == '30 10 * * 1-5'
         run: |
@@ -105,7 +114,24 @@ jobs:
           import os, requests
           token = os.environ["TELEGRAM_BOT_TOKEN"]
           chat_id = os.environ["TELEGRAM_CHAT_ID"]
-          for path in ("out/retrospection_en.txt", "out/retrospection_ta.txt"):
+          for path in ("out/retrospection_en.txt.tg", "out/retrospection_en.txt", "out/retrospection_ta.txt.tg", "out/retrospection_ta.txt"):
+              if os.path.isfile(path):
+                  text = open(path, encoding="utf-8").read().strip()
+                  if text:
+                      requests.post(
+                          f"https://api.telegram.org/bot{token}/sendMessage",
+                          json={"chat_id": chat_id, "text": text[:4096]},
+                          timeout=30,
+                      ).raise_for_status()
+                      break
+          '
+          python -c '
+          import os, requests
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          chat_id = os.environ["TELEGRAM_CHAT_ID"]
+          for base in ("out/retrospection_en.txt", "out/retrospection_ta.txt"):
+              tg = f"{base}.tg"
+              path = tg if os.path.isfile(tg) and os.path.getsize(tg) > 0 else base
               if os.path.isfile(path):
                   text = open(path, encoding="utf-8").read().strip()
                   if text:
@@ -131,6 +157,14 @@ jobs:
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           LINKEDIN_ORG_URN: ${{ secrets.LINKEDIN_ORG_URN }}
         run: python scripts/publish_linkedin.py
+
+      - name: Normalize Threads caption with AWK
+        if: (github.event_name == 'schedule' && github.event.schedule == '30 2 * * 1-5') || (github.event_name == 'workflow_dispatch' && inputs.publish_threads == true)
+        run: |
+          if [ -s out/threads_caption.txt ]; then
+            awk 'NF {sub(/^[ \t]+|[ \t]+$/, ""); print}' out/threads_caption.txt \
+              | awk 'NR==1 {s=$0} NR>1 {s=s " | " $0} END {print substr(s, 1, 495)}' > out/threads_caption.clean
+          fi
 
       - name: Publish poster to Threads
         if: (github.event_name == 'schedule' && github.event.schedule == '30 2 * * 1-5') || (github.event_name == 'workflow_dispatch' && inputs.publish_threads == true)
