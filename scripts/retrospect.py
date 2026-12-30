@@ -136,7 +136,7 @@ def main() -> None:
     total = len(hits) + len(misses)
     hit_rate = f"{(len(hits) / total * 100):.0f}%" if total else "N/A"
 
-  recap_lines = [
+    recap_lines = [
         f"Closing Brief / EOD Retrospection ({today_str} IST)",
         f"Directional hit rate: {len(hits)}/{total} ({hit_rate}) | Flat excluded: {len(flats)}",
         "",
