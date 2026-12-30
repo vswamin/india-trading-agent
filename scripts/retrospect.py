@@ -58,7 +58,7 @@ def translate_to_tamil(english_recap: str) -> str:
     except Exception as exc:
         print(f"Tamil translation failed: {exc}")
         return english_recap
-        
+
 RETRO_EDITORIAL_RULES = """
 You are generating the end-of-day retrospection for Indian equities.
 Rules:
